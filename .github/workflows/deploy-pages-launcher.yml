@@ -1,0 +1,36 @@
+name: Deploy Meeting MoM V2 Launcher to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/deploy-pages-launcher.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: meeting-mom-v2-launcher-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout launcher
+        uses: actions/checkout@v4
+
+      - name: Validate static launcher
+        run: |
+          test -s web/index.html
+          grep -q "Open Meeting Dashboard" web/index.html
+
+      - name: Deploy launcher to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: "342d17188e7e6e396f3ecd9470982f74"
+          command: pages deploy web --project-name=meeting-mom-v2-launcher --branch=main
